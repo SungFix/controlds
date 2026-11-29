@@ -112,7 +112,7 @@ window.ETE_CONFIG = {
   "use strict";
 
   const STORAGE_KEY = "control-ds-theme";
-  const THEME_TRANSITION_MS = 1000;
+  const THEME_TRANSITION_MS = 520;
   const LIGHT_THEME_COLOR = "#e8e8e8";
   const DARK_THEME_COLOR = "#0d0f11";
   const root = document.documentElement;
@@ -202,7 +202,7 @@ window.ETE_CONFIG = {
     ensureStylesheet("controlThemeSecondaryStyles", "theme-light-secondary.css?v=13");
     ensureStylesheet("controlLightPermissionsStyles", "theme-light-permissions.css?v=3");
     ensureStylesheet("controlPermissionCardsStyles", "permission-cards.css?v=3");
-    ensureStylesheet("controlThemeTransitionStyles", "theme-transition.css?v=18");
+    ensureStylesheet("controlThemeTransitionStyles", "theme-transition.css?v=19");
     ensureStylesheet("controlHeaderPolishStyles", "header-polish.css?v=4");
     ensureStylesheet("controlMobileMenuStyles", "mobile-menu-enhance.css?v=4");
     ensureStylesheet("controlMobilePolishStyles", "mobile-polish.css?v=4");
@@ -284,59 +284,49 @@ window.ETE_CONFIG = {
     button.title = light ? "Mudar para tema escuro" : "Mudar para tema claro";
   }
 
-  let requestedTheme = null;
-  let pendingThemeFrame = 0;
-
   function clearThemeTransition(){
     clearTimeout(themeTransitionTimer);
-    themeTransitionTimer = 0;
-    if (pendingThemeFrame) cancelAnimationFrame(pendingThemeFrame);
-    pendingThemeFrame = 0;
-    requestedTheme = null;
     root.classList.remove("theme-transitioning");
+    document.querySelectorAll(".control-theme-toggle").forEach(function(button){
+      button.classList.remove("theme-toggle-animating");
+    });
+  }
+
+  function startThemeTransition(){
+    clearTimeout(themeTransitionTimer);
+    root.classList.remove("theme-transitioning");
+    document.querySelectorAll(".control-theme-toggle").forEach(function(button){
+      button.classList.remove("theme-toggle-animating");
+    });
+    void root.offsetWidth;
+    root.classList.add("theme-transitioning");
+    document.querySelectorAll(".control-theme-toggle").forEach(function(button){
+      button.classList.add("theme-toggle-animating");
+    });
+    themeTransitionTimer = window.setTimeout(clearThemeTransition, THEME_TRANSITION_MS);
   }
 
   function setTheme(theme, options){
     const target = normalizeTheme(theme);
     const skipTransition = !!(options && options.skipTransition);
-    const current = requestedTheme || root.dataset.theme;
-    const shouldAnimate = !skipTransition && !prefersReducedMotion() &&
-      current !== target && document.visibilityState === "visible";
+    const shouldAnimate = !skipTransition && !prefersReducedMotion() && root.dataset.theme !== target;
     const persist = !options || options.persist !== false;
 
     if (persist) {
       try { localStorage.setItem(STORAGE_KEY, target); } catch (_) {}
     }
 
-    clearThemeTransition();
-    const commitTheme = function(){
-      pendingThemeFrame = 0;
-      requestedTheme = null;
-      const next = applyRootTheme(target);
-      document.querySelectorAll(".control-theme-toggle").forEach(updateButton);
-      try { window.dispatchEvent(new CustomEvent("control-theme-change", { detail: { theme: next } })); } catch (_) {}
-    };
+    if (shouldAnimate) startThemeTransition();
+    else clearThemeTransition();
 
-    if (shouldAnimate) {
-      // O CSS interpola as variáveis de cor registradas no elemento html.
-      // Nenhum overlay, screenshot ou animação de centenas de elementos.
-      requestedTheme = target;
-      root.classList.add("theme-transitioning");
-      pendingThemeFrame = requestAnimationFrame(function(){
-        pendingThemeFrame = requestAnimationFrame(commitTheme);
-      });
-      themeTransitionTimer = window.setTimeout(function(){
-        themeTransitionTimer = 0;
-        root.classList.remove("theme-transitioning");
-      }, THEME_TRANSITION_MS + 80);
-    } else {
-      commitTheme();
-    }
-    return target;
+    const next = applyRootTheme(target);
+    document.querySelectorAll(".control-theme-toggle").forEach(updateButton);
+    try { window.dispatchEvent(new CustomEvent("control-theme-change", { detail: { theme: next } })); } catch (_) {}
+    return next;
   }
 
   function toggleTheme(){
-    const target = (requestedTheme || root.dataset.theme) === "light" ? "dark" : "light";
+    const target = root.dataset.theme === "light" ? "dark" : "light";
     return setTheme(target);
   }
 
@@ -454,36 +444,14 @@ window.ETE_CONFIG = {
     document.addEventListener("DOMContentLoaded", function(){
       mountThemeControls();
       if (document.body) {
-        const observer = new MutationObserver(function(records){
-          // Só reage à inclusão/remoção de cabeçalhos ou controles de tema.
-          // Antes, qualquer alteração em qualquer cartão disparava nova busca global.
-          const selector = ".topbar-right,.top-right,.control-theme-toggle";
-          if (records.some(function(record){
-            return Array.from(record.addedNodes).concat(Array.from(record.removedNodes))
-              .some(function(node){
-                return node.nodeType === 1 &&
-                  (node.matches?.(selector) || node.querySelector?.(selector));
-              });
-          })) queueMount();
-        });
+        const observer = new MutationObserver(queueMount);
         observer.observe(document.body,{childList:true,subtree:true});
       }
     }, { once:true});
   } else {
     mountThemeControls();
     if (document.body) {
-      const observer = new MutationObserver(function(records){
-          // Só reage à inclusão/remoção de cabeçalhos ou controles de tema.
-          // Antes, qualquer alteração em qualquer cartão disparava nova busca global.
-          const selector = ".topbar-right,.top-right,.control-theme-toggle";
-          if (records.some(function(record){
-            return Array.from(record.addedNodes).concat(Array.from(record.removedNodes))
-              .some(function(node){
-                return node.nodeType === 1 &&
-                  (node.matches?.(selector) || node.querySelector?.(selector));
-              });
-          })) queueMount();
-        });
+      const observer = new MutationObserver(queueMount);
       observer.observe(document.body,{childList:true,subtree:true});
     }
   }
