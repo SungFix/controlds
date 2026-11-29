@@ -93,43 +93,48 @@
     return session;
   }
 
+  // Fonte administrativa simulada exclusivamente nesta branch offline.
+  // A interface permanece original, mas nenhuma requisição externa é enviada.
   async function invokeAdmin(body){
-    const client=getClient();
-    if(!client)throw Object.assign(new Error("client_unavailable"),{code:"client_unavailable"});
-    const session=await currentSession(client);
-    const cfg=window.ETE_CONFIG||{};
-    const supabaseUrl=String(cfg.supabaseUrl||"").replace(/\/$/,"");
-    const publishableKey=String(cfg.supabasePublishableKey||"");
-    if(!session?.access_token||!supabaseUrl||!publishableKey){
-      throw Object.assign(new Error("admin_session_unavailable"),{code:"admin_session_unavailable"});
+    const action=String(body?.action||"");
+    const caps={
+      control_ds_access:true,atestados_access:true,can_create_requests:true,
+      can_manage_students:true,can_manage_permissions:true,can_confirm_exits:true,
+      can_pickup_notebooks:true,can_return_notebooks:true,can_clear_history:true
+    };
+    let store;
+    try { store=JSON.parse(localStorage.getItem("ete_offline_admin_v1")||"null"); }catch(_){}
+    if(!store||!Array.isArray(store.users)){
+      store={
+        users:[{
+          user_id:"offline-demo-admin",username:"adm",display_name:"Apresentação",
+          role:"adm",category:"Demonstração",capabilities:{...caps}
+        }],
+        activity:[]
+      };
     }
-
-    let response;
-    try{
-      response=await fetch(`${supabaseUrl}/functions/v1/${FUNCTION_NAME}`,{
-        method:"POST",
-        mode:"cors",
-        credentials:"omit",
-        cache:"no-store",
-        headers:{
-          "Content-Type":"application/json",
-          "apikey":publishableKey,
-          "Authorization":`Bearer ${session.access_token}`
-        },
-        body:JSON.stringify(body||{})
+    function save(){
+      try {localStorage.setItem("ete_offline_admin_v1",JSON.stringify(store));}catch(_){}
+    }
+    if(action==="list_users")return {ok:true,users:store.users};
+    if(action==="list_activity")return {ok:true,activity:store.activity};
+    if(action==="update_permissions"){
+      const target=store.users.find(x=>x.user_id===body.user_id);
+      if(!target)return {ok:false,error:"user_not_found"};
+      target.capabilities={...target.capabilities,...(body.permissions||{})};
+      store.activity.unshift({
+        id:"demo-"+Date.now(),action:"permissions_updated",created_at:new Date().toISOString(),
+        actor:{username:"adm",display_name:"Apresentação"},
+        target:{username:target.username,display_name:target.display_name},details:{}
       });
-    }catch(_){
-      throw Object.assign(new Error("request_failed"),{code:"request_failed"});
+      save();
+      return {ok:true,permissions:target.capabilities};
     }
-
-    let data=null;
-    try{data=await response.json();}catch(_){}
-    if(!response.ok||!data?.ok){
-      const code=String(data?.error||"request_failed");
-      const err=Object.assign(new Error(code),{code,passwordUpdated:!!data?.password_updated});
-      throw err;
+    if(action==="reset_password"){
+      // This demonstration never alters actual school credentials.
+      return {ok:false,error:"offline_only"};
     }
-    return data;
+    return {ok:false,error:"offline_only"};
   }
 
   function roleLabel(role){
