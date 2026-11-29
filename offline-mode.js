@@ -6,6 +6,19 @@
   const PASSWORD="ETECB2026";
   const DATA_KEY="ete_offline_apresentacao_dados_v1";
   const ATESTADOS_KEY="ete_offline_apresentacao_atestados_v1";
+  const STUDENT_SEED_KEY="ete_offline_apresentacao_alunos_iniciais_v1";
+  // Cadastros totalmente inventados, exclusivos da apresentação.
+  // IDs estáveis impedem duplicações; não há CPF, matrícula ou dados reais.
+  const DEMO_STUDENTS=[
+    {id:"demo-student-01",name:"Ana Clara Silva",className:"1°A",course:"DS",useCount:0,lastUsed:""},
+    {id:"demo-student-02",name:"Bruno Henrique Lima",className:"1°B",course:"DS",useCount:0,lastUsed:""},
+    {id:"demo-student-03",name:"Camila Oliveira",className:"2°A",course:"DS",useCount:0,lastUsed:""},
+    {id:"demo-student-04",name:"Daniel Costa",className:"2°B",course:"DS",useCount:0,lastUsed:""},
+    {id:"demo-student-05",name:"Eduarda Martins",className:"1°A",course:"EDF",useCount:0,lastUsed:""},
+    {id:"demo-student-06",name:"Felipe Almeida",className:"2°B",course:"EDF",useCount:0,lastUsed:""},
+    {id:"demo-student-07",name:"Gabriela Souza",className:"3°A",course:"EDF",useCount:0,lastUsed:""},
+    {id:"demo-student-08",name:"Henrique Ribeiro",className:"3°",course:"GTU",useCount:0,lastUsed:""}
+  ];
   let stateMemory={requests:[],students:[],permissions:[],history:[],deletedRequestIds:[],historyClearedAt:""};
   let atestadosMemory=[];
   const freshState=()=>({requests:[],students:[],permissions:[],history:[],deletedRequestIds:[],historyClearedAt:""});
@@ -22,6 +35,18 @@
   // operational cache or connect to the school's production database.
   loadLocalSharedState=function(){
     stateMemory=readJSON(DATA_KEY,stateMemory);
+    if(!stateMemory || typeof stateMemory!=="object")stateMemory=freshState();
+    if(!Array.isArray(stateMemory.students))stateMemory.students=[];
+    // Adiciona exemplos uma única vez, sem apagar cadastros já criados.
+    // Se um aluno fictício for removido depois, não volta ao recarregar.
+    if(!readJSON(STUDENT_SEED_KEY,false)){
+      const savedIds=new Set(stateMemory.students.map(student=>String(student.id)));
+      for(const student of DEMO_STUDENTS){
+        if(!savedIds.has(student.id))stateMemory.students.push({...student});
+      }
+      writeJSON(DATA_KEY,stateMemory);
+      writeJSON(STUDENT_SEED_KEY,true);
+    }
     return normalizeSharedState(stateMemory);
   };
   persistLocalShared=function(){
