@@ -143,6 +143,100 @@
     window.ETE_CONFIG.authEmails={};
   }
 
+  // Compatibility with the enhanced controls of the current online UI:
+  // their RPC names are handled locally, never forwarded to the school.
+  window.v46Rpc=async function(name,args={}){
+    const key=id=>String(id||"");
+    const studentById=id=>students.find(x=>key(x.id)===key(id));
+    const groupFor=s=>({className:s?.className||"1°A",course:s?.course||"DS"});
+    let result=null;
+    if(name==="ete_create_request_v3"||name==="ete_create_request"||name==="ete_create_request_v2"){
+      const st=studentById(args.p_student_id);
+      const nameText=st?.name||args.p_student_name||"Aluno de demonstração";
+      const group=st?groupFor(st):{className:args.p_student_class||"1°A",course:args.p_student_course||"DS"};
+      const start=args.p_start_time||"07:30",end=args.p_end_time||"08:20";
+      const record=normalizeRequest({
+        id:"demo-r-"+Date.now()+"-"+Math.random().toString(36).slice(2,6),
+        student:nameText,studentName:nameText,studentId:st?.id||null,
+        studentClass:group.className,studentCourse:group.course,
+        room:group.className+" "+group.course,reason:args.p_reason||"Demonstração",
+        startTime:start,endTime:end,dateKey:args.p_date_key||recifeDateKey(),
+        status:"wait",requestedBy:"adm",requestedByLabel:"Apresentação",
+        createdAt:nowISO(),updatedAt:nowISO()
+      });
+      data.unshift(record);
+      log("Pedido criado para "+record.student,record.room+" · "+record.time,"request");
+      result=record;
+    } else if(name==="ete_create_permission"||name==="ete_create_permission_v2"){
+      const st=studentById(args.p_student_id);
+      const record=normalizePermission({
+        id:"demo-p-"+Date.now()+"-"+Math.random().toString(36).slice(2,6),
+        student:st?.name||args.p_student||"Aluno de demonstração",
+        className:st?st.className+" "+st.course:args.p_class_name||"1°A DS",
+        interval:args.p_interval||"morning",reason:args.p_reason||"Demonstração",
+        createdAt:nowISO(),updatedAt:nowISO()
+      });
+      permissions.unshift(record);
+      log("Permissão registrada para "+record.student,record.className,"system");
+      result=record;
+    } else if(name==="ete_delete_request"||name==="ete_cancel_waiting_request"){
+      const id=key(args.p_request_id);
+      const item=data.find(x=>key(x.id)===id);
+      if(item&&["use","late"].includes(item.status))throw new Error("request_in_use");
+      data=data.filter(x=>key(x.id)!==id);
+      deletedRequestIds.push(id);
+      log("Pedido excluído",item?.student||"Demonstração","system");
+      result=true;
+    } else if(name==="ete_delete_student"){
+      const id=key(args.p_student_id);
+      const item=studentById(id);
+      students=students.filter(x=>key(x.id)!==id);
+      data=data.filter(x=>key(x.studentId)!==id);
+      if(item)log("Cadastro excluído",item.name,"system");
+      result=true;
+    } else if(name==="ete_delete_permission"){
+      const id=key(args.p_permission_id);
+      permissions=permissions.filter(x=>key(x.id)!==id);
+      result=true;
+    } else if(name==="ete_cancel_permission"){
+      const item=permissions.find(x=>key(x.id)===key(args.p_permission_id));
+      if(item){item.active=false;item.restoreUntil=Date.now()+300000;}
+      result=true;
+    } else if(name==="ete_restore_permission"){
+      const item=permissions.find(x=>key(x.id)===key(args.p_permission_id));
+      if(item){item.active=true;item.restoreUntil=0;}
+      result=true;
+    } else if(name==="ete_return_request"){
+      const item=data.find(x=>key(x.id)===key(args.p_request_id));
+      if(item){item.status="done";item.returnedAt=nowISO();}
+      result=item||null;
+    } else if(name==="ete_pickup_request_v2"||name==="ete_pickup_request_v3"){
+      const item=data.find(x=>key(x.id)===key(args.p_request_id));
+      if(!item)throw new Error("request_not_found");
+      const code=String(args.p_code||"5025").trim().toUpperCase();
+      if(!/^(?:\d{4}|\d{6}|[A-Z0-9]{9})$/.test(code))throw new Error("invalid_code");
+      item.status="use";item.code=code;item.pickedAt=nowISO();
+      result={ok:true,request:item};
+    } else if(name==="ete_clear_student_history"){
+      const id=key(args.p_student_id);
+      const nameText=studentById(id)?.name||"";
+      const before=history.length;
+      history=history.filter(x=>key(x.studentId)!==id&&!String(x.text||"").includes(nameText));
+      const st=studentById(id);
+      if(st){st.useCount=0;st.lastUsed="";}
+      result=before-history.length;
+    } else {
+      throw new Error("Esta ação administrativa depende da versão online: "+name);
+    }
+    render();
+    persistLocalShared();
+    return result;
+  };
+  window.v46PickupRpc=async function(args){return window.v46Rpc("ete_pickup_request_v2",args);};
+  window.v46LoadData=async function(){await loadRemoteShared();};
+  window.v46Subscribe=function(){};
+  initSupabase=function(){return sb;};
+
   // Make the demo nature explicit without touching the established layout.
   const note=document.querySelector("#loginGate .login-note");
   if(note)note.textContent="Demonstração offline: exige uma senha própria. Nenhum dado da escola será carregado ou enviado. A sessão é encerrada ao atualizar.";
