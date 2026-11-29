@@ -1,13 +1,36 @@
-/* Troca de tema sem transição: clara/escura muda de forma imediata. */
+/* Transição progressiva Carbon ↔ Mono Studio.
+   Apenas cores: não animar dimensões, posições nem interromper animações funcionais.
+   A classe é aplicada somente durante uma troca manual de tema. */
+html.theme-transitioning,
 html.theme-transitioning body,
 html.theme-transitioning body *,
 html.theme-transitioning body *::before,
-html.theme-transitioning body *::after{
-  transition:none!important;
-  animation:none!important;
+html.theme-transitioning body *::after {
+  transition-property: background-color, color, border-color, outline-color, text-decoration-color, fill, stroke, box-shadow, caret-color !important;
+  transition-duration: 520ms !important;
+  transition-timing-function: cubic-bezier(.22, .64, .26, 1) !important;
+  transition-delay: 0ms !important;
 }
 
-.control-theme-toggle.theme-toggle-animating{
-  animation:none!important;
-  transition:none!important;
+/* Portal em overlay, menus, modais e suas superfícies seguem a mesma transição.
+   O background-color também responde quando outras regras usam background com !important. */
+html.theme-transitioning #eteCentralPortal,
+html.theme-transitioning #eteCentralPortal *,
+html.theme-transitioning dialog,
+html.theme-transitioning dialog * {
+  transition-property: background-color, color, border-color, outline-color, fill, stroke, box-shadow, caret-color !important;
+  transition-duration: 520ms !important;
+  transition-timing-function: cubic-bezier(.22, .64, .26, 1) !important;
+}
+
+/* Não forçar movimento quando o usuário o desabilitou no sistema. */
+@media (prefers-reduced-motion: reduce) {
+  html.theme-transitioning,
+  html.theme-transitioning body,
+  html.theme-transitioning body *,
+  html.theme-transitioning body *::before,
+  html.theme-transitioning body *::after {
+    transition-duration: 0ms !important;
+    transition-delay: 0ms !important;
+  }
 }
