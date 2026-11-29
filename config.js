@@ -202,7 +202,7 @@ window.ETE_CONFIG = {
     ensureStylesheet("controlThemeSecondaryStyles", "theme-light-secondary.css?v=13");
     ensureStylesheet("controlLightPermissionsStyles", "theme-light-permissions.css?v=3");
     ensureStylesheet("controlPermissionCardsStyles", "permission-cards.css?v=3");
-    ensureStylesheet("controlThemeTransitionStyles", "theme-transition.css?v=16");
+    ensureStylesheet("controlThemeTransitionStyles", "theme-transition.css?v=17");
     ensureStylesheet("controlHeaderPolishStyles", "header-polish.css?v=4");
     ensureStylesheet("controlMobileMenuStyles", "mobile-menu-enhance.css?v=4");
     ensureStylesheet("controlMobilePolishStyles", "mobile-polish.css?v=4");
@@ -284,18 +284,25 @@ window.ETE_CONFIG = {
     button.title = light ? "Mudar para tema escuro" : "Mudar para tema claro";
   }
 
-  let pendingThemeFrame = 0;
   let requestedTheme = null;
+  let themeOverlay = null;
+  let activeThemeAnimation = null;
+  let themeChangeSerial = 0;
 
   function clearThemeTransition(){
+    themeChangeSerial++;
     clearTimeout(themeTransitionTimer);
-    if (pendingThemeFrame) cancelAnimationFrame(pendingThemeFrame);
-    pendingThemeFrame = 0;
+    themeTransitionTimer = 0;
+    if (activeThemeAnimation) {
+      try { activeThemeAnimation.cancel(); } catch (_) {}
+      activeThemeAnimation = null;
+    }
+    if (themeOverlay) {
+      themeOverlay.remove();
+      themeOverlay = null;
+    }
     requestedTheme = null;
     root.classList.remove("theme-transitioning");
-    document.querySelectorAll(".control-theme-toggle").forEach(function(button){
-      button.classList.remove("theme-toggle-animating");
-    });
   }
 
   function setTheme(theme, options){
@@ -311,26 +318,55 @@ window.ETE_CONFIG = {
     }
 
     clearThemeTransition();
+    const serial = themeChangeSerial;
+
     const commitTheme = function(){
-      pendingThemeFrame = 0;
+      if (serial !== themeChangeSerial) return;
       requestedTheme = null;
       const next = applyRootTheme(target);
       document.querySelectorAll(".control-theme-toggle").forEach(updateButton);
       try { window.dispatchEvent(new CustomEvent("control-theme-change", { detail: { theme: next } })); } catch (_) {}
     };
 
-    if (shouldAnimate) {
-      // Primeiro pinta o tema atual com as transições habilitadas.
-      // Só no quadro seguinte altera as cores; sem screenshot nem reflow forçado.
+    // Anima apenas a opacidade de UMA camada: custo constante e
+    // independente da quantidade de cartões, campos ou módulos abertos.
+    // Não depende dos CSS antigos que usam transition:none!important.
+    if (shouldAnimate && document.body && typeof Element.prototype.animate === "function") {
       requestedTheme = target;
-      root.classList.add("theme-transitioning");
-      pendingThemeFrame = requestAnimationFrame(function(){
-        pendingThemeFrame = requestAnimationFrame(commitTheme);
+      const overlay = document.createElement("div");
+      overlay.setAttribute("aria-hidden", "true");
+      overlay.style.cssText = "position:fixed;inset:0;width:100%;height:100%;" +
+        "z-index:2147483646;pointer-events:none;opacity:0;" +
+        "background:" + (target === "light" ? LIGHT_THEME_COLOR : DARK_THEME_COLOR) + ";";
+      themeOverlay = overlay;
+      document.body.appendChild(overlay);
+
+      const fadeIn = overlay.animate(
+        [{ opacity:0 }, { opacity:.58 }],
+        { duration:190, easing:"ease-in-out", fill:"forwards" }
+      );
+      activeThemeAnimation = fadeIn;
+      fadeIn.finished.then(function(){
+        if (serial !== themeChangeSerial) return;
+        overlay.style.opacity = ".58";
+        fadeIn.cancel();
+        activeThemeAnimation = null;
+        commitTheme();
+        const fadeOut = overlay.animate(
+          [{ opacity:.58 }, { opacity:0 }],
+          { duration:260, easing:"ease-out", fill:"forwards" }
+        );
+        activeThemeAnimation = fadeOut;
+        fadeOut.finished.then(function(){
+          if (serial === themeChangeSerial) clearThemeTransition();
+        }).catch(function(){
+          if (serial === themeChangeSerial) clearThemeTransition();
+        });
+      }).catch(function(){
+        if (serial !== themeChangeSerial) return;
+        commitTheme();
+        clearThemeTransition();
       });
-      themeTransitionTimer = window.setTimeout(function(){
-        themeTransitionTimer = 0;
-        root.classList.remove("theme-transitioning");
-      }, THEME_TRANSITION_MS + 70);
     } else {
       commitTheme();
     }
@@ -456,14 +492,36 @@ window.ETE_CONFIG = {
     document.addEventListener("DOMContentLoaded", function(){
       mountThemeControls();
       if (document.body) {
-        const observer = new MutationObserver(queueMount);
+        const observer = new MutationObserver(function(records){
+          // Só reage à inclusão/remoção de cabeçalhos ou controles de tema.
+          // Antes, qualquer alteração em qualquer cartão disparava nova busca global.
+          const selector = ".topbar-right,.top-right,.control-theme-toggle";
+          if (records.some(function(record){
+            return Array.from(record.addedNodes).concat(Array.from(record.removedNodes))
+              .some(function(node){
+                return node.nodeType === 1 &&
+                  (node.matches?.(selector) || node.querySelector?.(selector));
+              });
+          })) queueMount();
+        });
         observer.observe(document.body,{childList:true,subtree:true});
       }
     }, { once:true});
   } else {
     mountThemeControls();
     if (document.body) {
-      const observer = new MutationObserver(queueMount);
+      const observer = new MutationObserver(function(records){
+          // Só reage à inclusão/remoção de cabeçalhos ou controles de tema.
+          // Antes, qualquer alteração em qualquer cartão disparava nova busca global.
+          const selector = ".topbar-right,.top-right,.control-theme-toggle";
+          if (records.some(function(record){
+            return Array.from(record.addedNodes).concat(Array.from(record.removedNodes))
+              .some(function(node){
+                return node.nodeType === 1 &&
+                  (node.matches?.(selector) || node.querySelector?.(selector));
+              });
+          })) queueMount();
+        });
       observer.observe(document.body,{childList:true,subtree:true});
     }
   }
