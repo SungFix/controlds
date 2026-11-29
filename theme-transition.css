@@ -1,57 +1,40 @@
-/* Troca de tema leve: compositor anima duas imagens da tela, não cada nó.
-   O modo View Transitions é usado quando disponível no navegador. */
-@keyframes ete-theme-old-fade {
-  from { opacity:1; }
-  to { opacity:0; }
-}
-@keyframes ete-theme-new-fade {
-  from { opacity:0; }
-  to { opacity:1; }
-}
-::view-transition-old(root){
-  animation: 460ms ease-in-out both ete-theme-old-fade;
-}
-::view-transition-new(root){
-  animation: 460ms ease-in-out both ete-theme-new-fade;
-}
-::view-transition-group(root){
-  animation-duration:460ms;
-}
-
-/* Compatibilidade com navegadores sem View Transitions:
-   poucas superfícies, sem seletor universal e sem animar sombras/geometria. */
-html.theme-transitioning,
-html.theme-transitioning body,
-html.theme-transitioning :is(
-  .shell,.sidebar,.main,.content,.topbar,.panel,.panelhead,
-  .hero-stat,.mini-stat,.quick-card,.request-card,.request-section,
-  .request-section-head,.request-summary-card,.summary-item,
-  .student-card,.student-card-head,.student-meta,
-  .computer-item,.computer-item-head,.computer-meta-box,
-  .permission-card,.permission-card-top,.history-event,
-  .agenda-item,.agenda-tag,.btn,.nav button,
+/* Carbon / Mono Studio: interpolação real de cores, sem snapshot da tela.
+   Não há seletores universais, animação de sombra, geometria ou filtros.
+   Especificidade intencional para superar os overrides legados de transition:none. */
+html[data-theme].theme-transitioning.theme-transitioning,
+html[data-theme].theme-transitioning.theme-transitioning body,
+html[data-theme].theme-transitioning.theme-transitioning body :is(
+  .shell,.sidebar,.topbar,.main,.content,.page,.panel,.panelhead,
+  .hero-stat,.mini-stat,.quick-card,.request-card,.request-card-top,
+  .request-section,.request-section-head,.request-summary-card,.summary-item,
+  .student-card,.student-card-head,.student-card-body,.student-meta,
+  .computer-item,.computer-item-head,.computer-item-body,.computer-meta-box,
+  .permission-card,.permission-card-top,.history-event,.agenda-item,
+  .btn,.nav button,.control-theme-toggle,.control-theme-toggle span,
+  .login-gate,.login-card,.login-brand,
   .ete-portal,.ete-portal-topbar,.ete-portal-hero,.ete-system-card,
-  .ete-module-panel,.at-app,.at-app-main,
-  .login-card,.login-brand,.modal,dialog,
+  .ete-system-icon,.ete-system-open,.ete-module-panel,
+  .at-app,.at-app-main,.at-control-sidebar,.at-card,
+  dialog,.modal,.request-main,.request-side,.saved-student-box,.time-card,
   input,select,textarea,.group-picker-trigger,.student-picker-trigger,
-  .time-trigger,.time-card,.saved-student-box
+  .time-trigger,.group-option,.student-option,.time-option
 ){
   transition-property:background-color,color,border-color,fill,stroke!important;
-  transition-duration:460ms!important;
-  transition-timing-function:ease-in-out!important;
+  transition-duration:520ms!important;
+  transition-timing-function:cubic-bezier(.22,.61,.36,1)!important;
   transition-delay:0ms!important;
 }
 
-@media (prefers-reduced-motion:reduce){
-  ::view-transition-old(root),::view-transition-new(root){
-    animation-duration:0ms!important;
-  }
-  html.theme-transitioning,
-  html.theme-transitioning body,
-  html.theme-transitioning :is(
-    .shell,.sidebar,.main,.content,.topbar,.panel,.request-card,
-    .student-card,.computer-item,.permission-card,.agenda-item,
-    .ete-portal,.ete-system-card,.btn,dialog,input,select,textarea
+/* Alterações são instantâneas para quem prefere movimento reduzido. */
+@media (prefers-reduced-motion: reduce){
+  html[data-theme].theme-transitioning.theme-transitioning,
+  html[data-theme].theme-transitioning.theme-transitioning body,
+  html[data-theme].theme-transitioning.theme-transitioning body :is(
+    .shell,.sidebar,.topbar,.main,.content,.page,.panel,.panelhead,
+    .request-card,.request-section,.student-card,.computer-item,
+    .permission-card,.history-event,.btn,.nav button,
+    .ete-portal,.ete-portal-topbar,.ete-portal-hero,.ete-system-card,
+    .login-gate,.login-card,.modal,dialog,input,select,textarea
   ){
     transition-duration:0ms!important;
   }
