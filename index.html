@@ -7534,7 +7534,7 @@ $("#loginForm")?.addEventListener("submit",async e=>{
     await loginWithCredentials($("#loginUsername").value,$("#loginPassword").value);
   }catch(err){
     console.error(err);
-    showLoginError("Usuário ou senha inválidos, ou não foi possível conectar ao Supabase.");
+    showLoginError("Usuário ou senha incorretos para a apresentação offline.");
   }finally{
     btn.disabled=false;
     btn.textContent="Entrar";
