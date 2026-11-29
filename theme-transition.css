@@ -1,41 +1,8 @@
-/* Carbon / Mono Studio: interpolação real de cores, sem snapshot da tela.
-   Não há seletores universais, animação de sombra, geometria ou filtros.
-   Especificidade intencional para superar os overrides legados de transition:none. */
-html[data-theme].theme-transitioning.theme-transitioning,
-html[data-theme].theme-transitioning.theme-transitioning body,
-html[data-theme].theme-transitioning.theme-transitioning body :is(
-  .shell,.sidebar,.topbar,.main,.content,.page,.panel,.panelhead,
-  .hero-stat,.mini-stat,.quick-card,.request-card,.request-card-top,
-  .request-section,.request-section-head,.request-summary-card,.summary-item,
-  .student-card,.student-card-head,.student-card-body,.student-meta,
-  .computer-item,.computer-item-head,.computer-item-body,.computer-meta-box,
-  .permission-card,.permission-card-top,.history-event,.agenda-item,
-  .btn,.nav button,.control-theme-toggle,.control-theme-toggle span,
-  .login-gate,.login-card,.login-brand,
-  .ete-portal,.ete-portal-topbar,.ete-portal-hero,.ete-system-card,
-  .ete-system-icon,.ete-system-open,.ete-module-panel,
-  .at-app,.at-app-main,.at-control-sidebar,.at-card,
-  dialog,.modal,.request-main,.request-side,.saved-student-box,.time-card,
-  input,select,textarea,.group-picker-trigger,.student-picker-trigger,
-  .time-trigger,.group-option,.student-option,.time-option
-){
-  transition-property:background-color,color,border-color,fill,stroke!important;
-  transition-duration:520ms!important;
-  transition-timing-function:cubic-bezier(.22,.61,.36,1)!important;
-  transition-delay:0ms!important;
-}
+/* A troca gradual agora anima somente uma camada temporária via Web Animations API
+   em config.js. Removemos transições globais que conflitavam com outros estilos
+   e causavam repintura excessiva de cartões e campos. */
 
-/* Alterações são instantâneas para quem prefere movimento reduzido. */
-@media (prefers-reduced-motion: reduce){
-  html[data-theme].theme-transitioning.theme-transitioning,
-  html[data-theme].theme-transitioning.theme-transitioning body,
-  html[data-theme].theme-transitioning.theme-transitioning body :is(
-    .shell,.sidebar,.topbar,.main,.content,.page,.panel,.panelhead,
-    .request-card,.request-section,.student-card,.computer-item,
-    .permission-card,.history-event,.btn,.nav button,
-    .ete-portal,.ete-portal-topbar,.ete-portal-hero,.ete-system-card,
-    .login-gate,.login-card,.modal,dialog,input,select,textarea
-  ){
-    transition-duration:0ms!important;
-  }
+/* Acessibilidade: a camada de transição é ignorada para cliques e leitores de tela. */
+@media (prefers-reduced-motion: reduce) {
+  html.theme-transitioning { scroll-behavior:auto!important; }
 }
