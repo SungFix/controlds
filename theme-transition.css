@@ -1,41 +1,13 @@
-/* Carbon ↔ Mono Studio: interpolação proporcional das cores REAIS da paleta.
-   Cada variável é registrada como <color> para permitir valores intermediários.
-   Somente o elemento raiz recebe a transição; nenhum overlay ou captura de tela. */
-@property --flat-canvas { syntax:"<color>"; inherits:true; initial-value:#0d0f11; }
-@property --flat-side   { syntax:"<color>"; inherits:true; initial-value:#131619; }
-@property --flat-top    { syntax:"<color>"; inherits:true; initial-value:#171a1c; }
-@property --flat-panel  { syntax:"<color>"; inherits:true; initial-value:#171a1c; }
-@property --flat-raised { syntax:"<color>"; inherits:true; initial-value:#202427; }
-@property --flat-field  { syntax:"<color>"; inherits:true; initial-value:#15191c; }
-@property --flat-line   { syntax:"<color>"; inherits:true; initial-value:#353a3e; }
-@property --flat-text   { syntax:"<color>"; inherits:true; initial-value:#ededed; }
-@property --flat-muted  { syntax:"<color>"; inherits:true; initial-value:#a6abad; }
-
-html[data-theme].theme-transitioning {
-  transition-property:
-    --flat-canvas,--flat-side,--flat-top,--flat-panel,--flat-raised,
-    --flat-field,--flat-line,--flat-text,--flat-muted !important;
-  transition-duration:1000ms!important;
-  transition-timing-function:cubic-bezier(.25,.1,.25,1)!important;
-  transition-delay:0ms!important;
+/* Troca de tema sem transição: clara/escura muda de forma imediata. */
+html.theme-transitioning body,
+html.theme-transitioning body *,
+html.theme-transitioning body *::before,
+html.theme-transitioning body *::after{
+  transition:none!important;
+  animation:none!important;
 }
 
-/* Elementos com cores próprias não baseadas nas variáveis principais.
-   Lista restrita para evitar travamentos ao animar muitos nós simultaneamente. */
-html[data-theme].theme-transitioning body :is(
-  .control-theme-toggle,.ete-portal-theme,.ete-portal-exit,
-  .btn.primary,.btn.secondary,.ete-system-status,.status
-) {
-  transition-property:background-color,color,border-color!important;
-  transition-duration:1000ms!important;
-  transition-timing-function:cubic-bezier(.25,.1,.25,1)!important;
-}
-
-/* Acessibilidade: respeita movimento reduzido. */
-@media (prefers-reduced-motion:reduce){
-  html[data-theme].theme-transitioning,
-  html[data-theme].theme-transitioning body :is(
-    .control-theme-toggle,.ete-portal-theme,.ete-portal-exit,
-    .btn.primary,.btn.secondary,.ete-system-status,.status
-  ) { transition-duration:0ms!important; }
+.control-theme-toggle.theme-toggle-animating{
+  animation:none!important;
+  transition:none!important;
 }
