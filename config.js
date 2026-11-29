@@ -112,7 +112,7 @@ window.ETE_CONFIG = {
   "use strict";
 
   const STORAGE_KEY = "control-ds-theme";
-  const THEME_TRANSITION_MS = 520;
+  const THEME_TRANSITION_MS = 1000;
   const LIGHT_THEME_COLOR = "#e8e8e8";
   const DARK_THEME_COLOR = "#0d0f11";
   const root = document.documentElement;
@@ -343,7 +343,7 @@ window.ETE_CONFIG = {
 
       const fadeIn = overlay.animate(
         [{ opacity:0 }, { opacity:.58 }],
-        { duration:190, easing:"ease-in-out", fill:"forwards" }
+        { duration:420, easing:"ease-in-out", fill:"forwards" }
       );
       activeThemeAnimation = fadeIn;
       fadeIn.finished.then(function(){
@@ -354,7 +354,7 @@ window.ETE_CONFIG = {
         commitTheme();
         const fadeOut = overlay.animate(
           [{ opacity:.58 }, { opacity:0 }],
-          { duration:260, easing:"ease-out", fill:"forwards" }
+          { duration:580, easing:"ease-out", fill:"forwards" }
         );
         activeThemeAnimation = fadeOut;
         fadeOut.finished.then(function(){
