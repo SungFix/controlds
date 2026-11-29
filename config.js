@@ -202,7 +202,7 @@ window.ETE_CONFIG = {
     ensureStylesheet("controlThemeSecondaryStyles", "theme-light-secondary.css?v=13");
     ensureStylesheet("controlLightPermissionsStyles", "theme-light-permissions.css?v=3");
     ensureStylesheet("controlPermissionCardsStyles", "permission-cards.css?v=3");
-    ensureStylesheet("controlThemeTransitionStyles", "theme-transition.css?v=17");
+    ensureStylesheet("controlThemeTransitionStyles", "theme-transition.css?v=18");
     ensureStylesheet("controlHeaderPolishStyles", "header-polish.css?v=4");
     ensureStylesheet("controlMobileMenuStyles", "mobile-menu-enhance.css?v=4");
     ensureStylesheet("controlMobilePolishStyles", "mobile-polish.css?v=4");
@@ -285,22 +285,13 @@ window.ETE_CONFIG = {
   }
 
   let requestedTheme = null;
-  let themeOverlay = null;
-  let activeThemeAnimation = null;
-  let themeChangeSerial = 0;
+  let pendingThemeFrame = 0;
 
   function clearThemeTransition(){
-    themeChangeSerial++;
     clearTimeout(themeTransitionTimer);
     themeTransitionTimer = 0;
-    if (activeThemeAnimation) {
-      try { activeThemeAnimation.cancel(); } catch (_) {}
-      activeThemeAnimation = null;
-    }
-    if (themeOverlay) {
-      themeOverlay.remove();
-      themeOverlay = null;
-    }
+    if (pendingThemeFrame) cancelAnimationFrame(pendingThemeFrame);
+    pendingThemeFrame = 0;
     requestedTheme = null;
     root.classList.remove("theme-transitioning");
   }
@@ -318,55 +309,26 @@ window.ETE_CONFIG = {
     }
 
     clearThemeTransition();
-    const serial = themeChangeSerial;
-
     const commitTheme = function(){
-      if (serial !== themeChangeSerial) return;
+      pendingThemeFrame = 0;
       requestedTheme = null;
       const next = applyRootTheme(target);
       document.querySelectorAll(".control-theme-toggle").forEach(updateButton);
       try { window.dispatchEvent(new CustomEvent("control-theme-change", { detail: { theme: next } })); } catch (_) {}
     };
 
-    // Anima apenas a opacidade de UMA camada: custo constante e
-    // independente da quantidade de cartões, campos ou módulos abertos.
-    // Não depende dos CSS antigos que usam transition:none!important.
-    if (shouldAnimate && document.body && typeof Element.prototype.animate === "function") {
+    if (shouldAnimate) {
+      // O CSS interpola as variáveis de cor registradas no elemento html.
+      // Nenhum overlay, screenshot ou animação de centenas de elementos.
       requestedTheme = target;
-      const overlay = document.createElement("div");
-      overlay.setAttribute("aria-hidden", "true");
-      overlay.style.cssText = "position:fixed;inset:0;width:100%;height:100%;" +
-        "z-index:2147483646;pointer-events:none;opacity:0;" +
-        "background:" + (target === "light" ? LIGHT_THEME_COLOR : DARK_THEME_COLOR) + ";";
-      themeOverlay = overlay;
-      document.body.appendChild(overlay);
-
-      const fadeIn = overlay.animate(
-        [{ opacity:0 }, { opacity:.58 }],
-        { duration:420, easing:"ease-in-out", fill:"forwards" }
-      );
-      activeThemeAnimation = fadeIn;
-      fadeIn.finished.then(function(){
-        if (serial !== themeChangeSerial) return;
-        overlay.style.opacity = ".58";
-        fadeIn.cancel();
-        activeThemeAnimation = null;
-        commitTheme();
-        const fadeOut = overlay.animate(
-          [{ opacity:.58 }, { opacity:0 }],
-          { duration:580, easing:"ease-out", fill:"forwards" }
-        );
-        activeThemeAnimation = fadeOut;
-        fadeOut.finished.then(function(){
-          if (serial === themeChangeSerial) clearThemeTransition();
-        }).catch(function(){
-          if (serial === themeChangeSerial) clearThemeTransition();
-        });
-      }).catch(function(){
-        if (serial !== themeChangeSerial) return;
-        commitTheme();
-        clearThemeTransition();
+      root.classList.add("theme-transitioning");
+      pendingThemeFrame = requestAnimationFrame(function(){
+        pendingThemeFrame = requestAnimationFrame(commitTheme);
       });
+      themeTransitionTimer = window.setTimeout(function(){
+        themeTransitionTimer = 0;
+        root.classList.remove("theme-transitioning");
+      }, THEME_TRANSITION_MS + 80);
     } else {
       commitTheme();
     }
