@@ -202,7 +202,7 @@ window.ETE_CONFIG = {
     ensureStylesheet("controlThemeSecondaryStyles", "theme-light-secondary.css?v=13");
     ensureStylesheet("controlLightPermissionsStyles", "theme-light-permissions.css?v=3");
     ensureStylesheet("controlPermissionCardsStyles", "permission-cards.css?v=3");
-    ensureStylesheet("controlThemeTransitionStyles", "theme-transition.css?v=15");
+    ensureStylesheet("controlThemeTransitionStyles", "theme-transition.css?v=16");
     ensureStylesheet("controlHeaderPolishStyles", "header-polish.css?v=4");
     ensureStylesheet("controlMobileMenuStyles", "mobile-menu-enhance.css?v=4");
     ensureStylesheet("controlMobilePolishStyles", "mobile-polish.css?v=4");
@@ -284,71 +284,61 @@ window.ETE_CONFIG = {
     button.title = light ? "Mudar para tema escuro" : "Mudar para tema claro";
   }
 
-  let currentViewTransition = null;
+  let pendingThemeFrame = 0;
+  let requestedTheme = null;
 
   function clearThemeTransition(){
     clearTimeout(themeTransitionTimer);
+    if (pendingThemeFrame) cancelAnimationFrame(pendingThemeFrame);
+    pendingThemeFrame = 0;
+    requestedTheme = null;
     root.classList.remove("theme-transitioning");
     document.querySelectorAll(".control-theme-toggle").forEach(function(button){
       button.classList.remove("theme-toggle-animating");
     });
   }
 
-  // Fallback para navegadores sem View Transitions: somente superfícies principais.
-  // Nunca force o recálculo de estilo de todos os elementos da página.
-  function startThemeTransition(){
-    clearThemeTransition();
-    root.classList.add("theme-transitioning");
-    themeTransitionTimer = window.setTimeout(clearThemeTransition, THEME_TRANSITION_MS);
-  }
-
   function setTheme(theme, options){
     const target = normalizeTheme(theme);
     const skipTransition = !!(options && options.skipTransition);
-    const shouldAnimate = !skipTransition && !prefersReducedMotion() && root.dataset.theme !== target;
+    const current = requestedTheme || root.dataset.theme;
+    const shouldAnimate = !skipTransition && !prefersReducedMotion() &&
+      current !== target && document.visibilityState === "visible";
     const persist = !options || options.persist !== false;
 
     if (persist) {
       try { localStorage.setItem(STORAGE_KEY, target); } catch (_) {}
     }
 
+    clearThemeTransition();
     const commitTheme = function(){
+      pendingThemeFrame = 0;
+      requestedTheme = null;
       const next = applyRootTheme(target);
       document.querySelectorAll(".control-theme-toggle").forEach(updateButton);
       try { window.dispatchEvent(new CustomEvent("control-theme-change", { detail: { theme: next } })); } catch (_) {}
     };
 
-    // O navegador anima duas imagens da tela no compositor, evitando centenas
-    // de transições CSS individuais e o travamento observado no botão.
-    if (shouldAnimate && typeof document.startViewTransition === "function" && document.visibilityState === "visible") {
-      clearThemeTransition();
-      try {
-        if (currentViewTransition) currentViewTransition.skipTransition();
-        const transition = document.startViewTransition(commitTheme);
-        currentViewTransition = transition;
-        transition.finished.then(function(){
-          if (currentViewTransition === transition) currentViewTransition = null;
-        },function(){
-          if (currentViewTransition === transition) currentViewTransition = null;
-        });
-      } catch (_) {
-        startThemeTransition();
-        commitTheme();
-      }
+    if (shouldAnimate) {
+      // Primeiro pinta o tema atual com as transições habilitadas.
+      // Só no quadro seguinte altera as cores; sem screenshot nem reflow forçado.
+      requestedTheme = target;
+      root.classList.add("theme-transitioning");
+      pendingThemeFrame = requestAnimationFrame(function(){
+        pendingThemeFrame = requestAnimationFrame(commitTheme);
+      });
+      themeTransitionTimer = window.setTimeout(function(){
+        themeTransitionTimer = 0;
+        root.classList.remove("theme-transitioning");
+      }, THEME_TRANSITION_MS + 70);
     } else {
-      if (currentViewTransition) {
-        try { currentViewTransition.skipTransition(); } catch (_) {}
-        currentViewTransition = null;
-      }
-      if (shouldAnimate) startThemeTransition();
-      else clearThemeTransition();
       commitTheme();
     }
     return target;
   }
 
   function toggleTheme(){
-    const target = root.dataset.theme === "light" ? "dark" : "light";
+    const target = (requestedTheme || root.dataset.theme) === "light" ? "dark" : "light";
     return setTheme(target);
   }
 
