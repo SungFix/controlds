@@ -1,36 +1,58 @@
-/* Transição progressiva Carbon ↔ Mono Studio.
-   Apenas cores: não animar dimensões, posições nem interromper animações funcionais.
-   A classe é aplicada somente durante uma troca manual de tema. */
+/* Troca de tema leve: compositor anima duas imagens da tela, não cada nó.
+   O modo View Transitions é usado quando disponível no navegador. */
+@keyframes ete-theme-old-fade {
+  from { opacity:1; }
+  to { opacity:0; }
+}
+@keyframes ete-theme-new-fade {
+  from { opacity:0; }
+  to { opacity:1; }
+}
+::view-transition-old(root){
+  animation: 460ms ease-in-out both ete-theme-old-fade;
+}
+::view-transition-new(root){
+  animation: 460ms ease-in-out both ete-theme-new-fade;
+}
+::view-transition-group(root){
+  animation-duration:460ms;
+}
+
+/* Compatibilidade com navegadores sem View Transitions:
+   poucas superfícies, sem seletor universal e sem animar sombras/geometria. */
 html.theme-transitioning,
 html.theme-transitioning body,
-html.theme-transitioning body *,
-html.theme-transitioning body *::before,
-html.theme-transitioning body *::after {
-  transition-property: background-color, color, border-color, outline-color, text-decoration-color, fill, stroke, box-shadow, caret-color !important;
-  transition-duration: 520ms !important;
-  transition-timing-function: cubic-bezier(.22, .64, .26, 1) !important;
-  transition-delay: 0ms !important;
+html.theme-transitioning :is(
+  .shell,.sidebar,.main,.content,.topbar,.panel,.panelhead,
+  .hero-stat,.mini-stat,.quick-card,.request-card,.request-section,
+  .request-section-head,.request-summary-card,.summary-item,
+  .student-card,.student-card-head,.student-meta,
+  .computer-item,.computer-item-head,.computer-meta-box,
+  .permission-card,.permission-card-top,.history-event,
+  .agenda-item,.agenda-tag,.btn,.nav button,
+  .ete-portal,.ete-portal-topbar,.ete-portal-hero,.ete-system-card,
+  .ete-module-panel,.at-app,.at-app-main,
+  .login-card,.login-brand,.modal,dialog,
+  input,select,textarea,.group-picker-trigger,.student-picker-trigger,
+  .time-trigger,.time-card,.saved-student-box
+){
+  transition-property:background-color,color,border-color,fill,stroke!important;
+  transition-duration:460ms!important;
+  transition-timing-function:ease-in-out!important;
+  transition-delay:0ms!important;
 }
 
-/* Portal em overlay, menus, modais e suas superfícies seguem a mesma transição.
-   O background-color também responde quando outras regras usam background com !important. */
-html.theme-transitioning #eteCentralPortal,
-html.theme-transitioning #eteCentralPortal *,
-html.theme-transitioning dialog,
-html.theme-transitioning dialog * {
-  transition-property: background-color, color, border-color, outline-color, fill, stroke, box-shadow, caret-color !important;
-  transition-duration: 520ms !important;
-  transition-timing-function: cubic-bezier(.22, .64, .26, 1) !important;
-}
-
-/* Não forçar movimento quando o usuário o desabilitou no sistema. */
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion:reduce){
+  ::view-transition-old(root),::view-transition-new(root){
+    animation-duration:0ms!important;
+  }
   html.theme-transitioning,
   html.theme-transitioning body,
-  html.theme-transitioning body *,
-  html.theme-transitioning body *::before,
-  html.theme-transitioning body *::after {
-    transition-duration: 0ms !important;
-    transition-delay: 0ms !important;
+  html.theme-transitioning :is(
+    .shell,.sidebar,.main,.content,.topbar,.panel,.request-card,
+    .student-card,.computer-item,.permission-card,.agenda-item,
+    .ete-portal,.ete-system-card,.btn,dialog,input,select,textarea
+  ){
+    transition-duration:0ms!important;
   }
 }
