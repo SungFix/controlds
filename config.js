@@ -202,7 +202,7 @@ window.ETE_CONFIG = {
     ensureStylesheet("controlThemeSecondaryStyles", "theme-light-secondary.css?v=13");
     ensureStylesheet("controlLightPermissionsStyles", "theme-light-permissions.css?v=3");
     ensureStylesheet("controlPermissionCardsStyles", "permission-cards.css?v=3");
-    ensureStylesheet("controlThemeTransitionStyles", "theme-transition.css?v=13");
+    ensureStylesheet("controlThemeTransitionStyles", "theme-transition.css?v=14");
     ensureStylesheet("controlHeaderPolishStyles", "header-polish.css?v=4");
     ensureStylesheet("controlMobileMenuStyles", "mobile-menu-enhance.css?v=4");
     ensureStylesheet("controlMobilePolishStyles", "mobile-polish.css?v=4");
@@ -300,6 +300,8 @@ window.ETE_CONFIG = {
     });
     void root.offsetWidth;
     root.classList.add("theme-transitioning");
+    // Registra o estado inicial com as transições ativas antes da nova paleta.
+    void root.offsetWidth;
     document.querySelectorAll(".control-theme-toggle").forEach(function(button){
       button.classList.add("theme-toggle-animating");
     });
