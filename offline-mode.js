@@ -7,6 +7,7 @@
   const DATA_KEY="ete_offline_apresentacao_dados_v1";
   const ATESTADOS_KEY="ete_offline_apresentacao_atestados_v1";
   const STUDENT_SEED_KEY="ete_offline_apresentacao_alunos_iniciais_v1";
+  const NOTEBOOK_SEED_KEY="ete_offline_apresentacao_notebooks_iniciais_v1";
   // Cadastros totalmente inventados, exclusivos da apresentação.
   // IDs estáveis impedem duplicações; não há CPF, matrícula ou dados reais.
   const DEMO_STUDENTS=[
@@ -18,6 +19,16 @@
     {id:"demo-student-06",name:"Felipe Almeida",className:"2°B",course:"EDF",useCount:0,lastUsed:""},
     {id:"demo-student-07",name:"Gabriela Souza",className:"3°A",course:"EDF",useCount:0,lastUsed:""},
     {id:"demo-student-08",name:"Henrique Ribeiro",className:"3°",course:"GTU",useCount:0,lastUsed:""}
+  ];
+  // Estes notebooks aparecem na aba Computadores porque a aplicação original
+  // constrói os cartões a partir de pedidos com código de equipamento.
+  // Todos os códigos e estudantes são exclusivamente demonstrativos.
+  const DEMO_NOTEBOOKS=[
+    {id:"demo-notebook-01",code:"9001",studentId:"demo-student-01",student:"Ana Clara Silva",studentClass:"1°A",studentCourse:"DS",status:"use",startTime:"07:30",endTime:"16:40"},
+    {id:"demo-notebook-02",code:"9002",studentId:"demo-student-03",student:"Camila Oliveira",studentClass:"2°A",studentCourse:"DS",status:"use",startTime:"07:30",endTime:"16:40"},
+    {id:"demo-notebook-03",code:"9003",studentId:"demo-student-05",student:"Eduarda Martins",studentClass:"1°A",studentCourse:"EDF",status:"done",startTime:"08:20",endTime:"09:10"},
+    {id:"demo-notebook-04",code:"9004",studentId:"demo-student-06",student:"Felipe Almeida",studentClass:"2°B",studentCourse:"EDF",status:"done",startTime:"09:30",endTime:"10:20"},
+    {id:"demo-notebook-05",code:"9005",studentId:"demo-student-08",student:"Henrique Ribeiro",studentClass:"3°",studentCourse:"GTU",status:"done",startTime:"10:20",endTime:"11:10"}
   ];
   let stateMemory={requests:[],students:[],permissions:[],history:[],deletedRequestIds:[],historyClearedAt:""};
   let atestadosMemory=[];
@@ -46,6 +57,30 @@
       }
       writeJSON(DATA_KEY,stateMemory);
       writeJSON(STUDENT_SEED_KEY,true);
+    }
+    if(!Array.isArray(stateMemory.requests))stateMemory.requests=[];
+    if(!readJSON(NOTEBOOK_SEED_KEY,false)){
+      const savedIds=new Set(stateMemory.requests.map(item=>String(item.id)));
+      const removedIds=new Set((stateMemory.deletedRequestIds||[]).map(String));
+      // A data é a de acesso para os exemplos aparecerem também na Visão geral.
+      const day=recifeDateKey();
+      const now=nowISO();
+      for(const example of DEMO_NOTEBOOKS){
+        if(savedIds.has(example.id)||removedIds.has(example.id))continue;
+        stateMemory.requests.push({
+          ...example,studentName:example.student,
+          room:example.studentClass+" "+example.studentCourse,
+          dateKey:day,period:"Horário definido",
+          time:example.startTime+"–"+example.endTime,
+          reason:"Exemplo fictício para apresentação offline",
+          requestedBy:"adm",requestedByLabel:"Apresentação",
+          createdAt:now,updatedAt:now,
+          pickedAt:now,returnedAt:example.status==="done"?now:"",
+          passwordHash:"",demoNotebook:true
+        });
+      }
+      writeJSON(DATA_KEY,stateMemory);
+      writeJSON(NOTEBOOK_SEED_KEY,true);
     }
     return normalizeSharedState(stateMemory);
   };
@@ -79,15 +114,27 @@
   setSyncState=offlineSyncState;
 
   // The password is a demonstration gate, not production authentication.
-  loginWithCredentials=async function(username,password){
-    if(String(username||"").trim().toLowerCase()!==USERNAME||password!==PASSWORD)
-      throw new Error("Credenciais da demonstração incorretas.");
+  async function enterOfflineDemo(){
     const role={username:"adm",displayName:"Apresentação",role:"adm",roleLabel:"Administrador"};
     setCurrentUser(role);
     unlockApp();
     await loadRemoteShared();
     return {data:{user:{id:"offline-demo",email:"offline@local.invalid"}}};
+  }
+  loginWithCredentials=async function(username,password){
+    if(String(username||"").trim().toLowerCase()!==USERNAME||password!==PASSWORD)
+      throw new Error("Credenciais da demonstração incorretas.");
+    return enterOfflineDemo();
   };
+  const quickEntry=document.getElementById("offlineGuestEntry");
+  if(quickEntry){
+    quickEntry.addEventListener("click",async function(){
+      quickEntry.disabled=true;
+      try { await enterOfflineDemo(); }
+      catch(err){showLoginError("Não foi possível iniciar a demonstração offline.");console.error(err);}
+      finally {quickEntry.disabled=false;}
+    });
+  }
   forceFreshLogin=async function(){
     currentUser=null;
     appReady=false;
