@@ -4594,6 +4594,7 @@ button.interval-picker-trigger:focus-visible,button.student-picker-trigger:focus
         <input id="loginPassword" type="password" autocomplete="new-password" required placeholder="Digite sua senha">
       </label>
       <button class="btn primary" id="loginSubmit" type="submit">Entrar</button>
+      <button class="btn secondary" id="offlineGuestEntry" type="button" style="width:100%;min-height:42px">Entrar sem login — demonstração</button>
     </div>
     <div class="login-error" id="loginError" role="alert" aria-live="polite"></div>
     <div class="login-note">Por segurança, o acesso não fica salvo neste computador. Ao atualizar, fechar ou abrir o sistema novamente, será necessário entrar de novo.</div>
@@ -7562,7 +7563,7 @@ setSyncState("login");
   }
 })();
 </script>
-<script src="offline-mode.js?v=2"></script>
+<script src="offline-mode.js?v=3"></script>
 <script src="request-date-picker.js?v=1"></script>
 </body>
 </html>
