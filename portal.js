@@ -124,12 +124,17 @@
     return !!getUser()&&!document.documentElement.classList.contains("auth-locked");
   }
 
-  function canAccessControlDs(){
-    return isAuthenticated()&&CONTROL_DS_USERS.has(getUsername());
-  }
-
   function canAccessSystem(systemId){
-    return systemId!=="control-ds"||canAccessControlDs();
+    if(!isAuthenticated())return false;
+    const key=systemId==="control-ds"?"control_ds_access":systemId==="atestados"?"atestados_access":"";
+    if(!key)return false;
+    const permissions=window.ETEPermissions;
+    if(permissions?.ready?.())return !!permissions.can(key);
+    // Mantém compatibilidade com contas antigas enquanto o perfil é carregado.
+    return systemId==="atestados"||CONTROL_DS_USERS.has(getUsername());
+  }
+  function canAccessControlDs(){
+    return canAccessSystem("control-ds");
   }
 
   function userLabel(){
@@ -299,6 +304,11 @@
       return;
     }
     if(systemId==="atestados"){
+      if(!canAccessSystem("atestados")){
+        setSelectedSystem("");
+        showPortalHome();
+        return;
+      }
       setSelectedSystem("atestados");
       buildPortal();
       refreshUser();
@@ -363,7 +373,7 @@
       if(selected==="control-ds"){
         if(canAccessControlDs())hidePortal();
         else showPortalHome();
-      }else if(selected==="atestados")openSystem("atestados");
+      }else if(selected==="atestados"&&canAccessSystem("atestados"))openSystem("atestados");
       else showPortalHome();
     }else if(selectedSystem()==="control-ds"&&!canAccessControlDs()){
       showPortalHome();
@@ -388,6 +398,7 @@
     authObserver=new MutationObserver(queueSync);
     authObserver.observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
     window.addEventListener("pageshow",queueSync);
+    window.addEventListener("ete-capabilities-change",queueSync);
     setTimeout(queueSync,80);
     setTimeout(queueSync,240);
     setTimeout(queueSync,700);

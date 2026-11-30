@@ -71,3 +71,23 @@ html[data-theme="light"] .ete-admin-tabs{background:#f3f7f9;border-color:#d4dfe5
     max-width:calc(100% - 54px);
   }
 }
+
+/* Perfis rápidos de acesso: compatíveis com os controles detalhados. */
+.ete-admin-presets{margin:0 0 16px;padding:13px;border:1px solid #303e49;border-radius:13px;background:#121c25}
+.ete-admin-presets-heading{display:block;margin-bottom:10px;font-size:12px;color:#e7ebef}
+.ete-admin-preset-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ete-admin-preset{min-width:0;min-height:80px;padding:11px 10px;border:1px solid #3a4854;border-radius:10px;background:#171f27;color:#dce5ec;text-align:left;cursor:pointer;font:inherit}
+.ete-admin-preset strong{display:block;margin-bottom:6px;font-size:11px;line-height:1.3}
+.ete-admin-preset small{display:block;font-size:10px;line-height:1.45;color:#a1afba}
+.ete-admin-preset:hover{border-color:#7490a6;background:#1b2934}
+.ete-admin-preset.active{border-color:#75a48b;background:#193329;box-shadow:inset 0 0 0 1px #75a48b}
+.ete-admin-preset[aria-pressed="true"] strong{color:#c8efdb}
+.ete-admin-preset:focus-visible{outline:2px solid #87b4d4;outline-offset:2px}
+.ete-admin-preset-note{margin:10px 0 0;color:#9fafba;font-size:10px;line-height:1.5}
+html[data-theme="light"] .ete-admin-presets{background:#f3f7fa;border-color:#ccdbe5}
+html[data-theme="light"] .ete-admin-presets-heading{color:#233c4d}
+html[data-theme="light"] .ete-admin-preset{background:#fff;border-color:#c7d6e0;color:#223847}
+html[data-theme="light"] .ete-admin-preset small,html[data-theme="light"] .ete-admin-preset-note{color:#536c7d}
+html[data-theme="light"] .ete-admin-preset.active{background:#e2f5eb;border-color:#448562;box-shadow:inset 0 0 0 1px #448562}
+html[data-theme="light"] .ete-admin-preset[aria-pressed="true"] strong{color:#1a5d3a}
+@media(max-width:570px){.ete-admin-preset-grid{grid-template-columns:1fr}.ete-admin-preset{min-height:unset;padding:10px 12px}.ete-admin-preset small{margin:0}.ete-admin-presets{padding:11px}}

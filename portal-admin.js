@@ -15,6 +15,15 @@
   ]);
 
   const CAPABILITY_LABELS=Object.freeze(Object.fromEntries(CAPABILITIES.map(item=>[item.key,item.label])));
+  const PERMISSION_PRESETS=Object.freeze([
+    {id:"full",label:"Administrador"},
+    {id:"control",label:"Somente Control Ds"},
+    {id:"none",label:"Sem acesso"}
+  ]);
+  function presetPermissions(id){
+    const enabled=id==="full"||id==="control";
+    return Object.fromEntries(CAPABILITIES.map(item=>[item.key,enabled&&(id==="full"||item.key!=="atestados_access")]));
+  }
 
   let panel=null;
   let resetModal=null;
@@ -52,7 +61,7 @@
     link=document.createElement("link");
     link.id="etePortalAdminV2Styles";
     link.rel="stylesheet";
-    link.href="portal-admin-v2.css?v=1";
+    link.href="portal-admin-v2.css?v=2";
     document.head.appendChild(link);
   }
 
@@ -298,12 +307,28 @@
         <p class="ete-admin-target" id="eteAdminPermissionsTarget"></p>
         <p class="ete-admin-permission-intro">Desative um módulo para bloquear sua entrada. As ações do Control Ds também são validadas no Supabase.</p>
         <form id="eteAdminPermissionsForm">
+          <div class="ete-admin-presets" aria-label="Perfis rápidos de acesso">
+            <strong class="ete-admin-presets-heading">Escolha um perfil de acesso</strong>
+            <div class="ete-admin-preset-grid" id="eteAdminPresets">
+              <button type="button" class="ete-admin-preset" data-permission-preset="full" aria-pressed="false"><strong>Administrador</strong><small>Acesso completo aos módulos e às operações.</small></button>
+              <button type="button" class="ete-admin-preset" data-permission-preset="control" aria-pressed="false"><strong>Somente Control Ds</strong><small>Acesso ao Control Ds, sem acesso ao Atestados.</small></button>
+              <button type="button" class="ete-admin-preset" data-permission-preset="none" aria-pressed="false"><strong>Sem acesso</strong><small>Bloqueia a entrada em todos os módulos.</small></button>
+            </div>
+            <p class="ete-admin-preset-note">Você também pode ajustar as permissões abaixo. A administração de contas continua exclusiva do usuário principal <b>adm</b>.</p>
+          </div>
           <div class="ete-admin-permission-list" id="eteAdminPermissionList"></div>
           <div class="ete-admin-form-error" id="eteAdminPermissionsError" hidden></div>
           <div class="ete-admin-modal-actions"><button type="button" class="ete-admin-cancel" data-permissions-close>Cancelar</button><button type="submit" class="ete-admin-save" id="eteAdminSavePermissions">Salvar permissões</button></div>
         </form>
       </section>`;
-    permissionsModal.addEventListener("click",event=>{if(event.target===permissionsModal||event.target.closest("[data-permissions-close]"))closePermissions();});
+    permissionsModal.addEventListener("click",event=>{
+      if(event.target===permissionsModal||event.target.closest("[data-permissions-close]")){closePermissions();return;}
+      const preset=event.target.closest("[data-permission-preset]");
+      if(preset)applyPermissionPreset(preset.dataset.permissionPreset);
+    });
+    permissionsModal.addEventListener("change",event=>{
+      if(event.target.matches("[data-capability]"))syncPermissionPreset();
+    });
     permissionsModal.querySelector("#eteAdminPermissionsForm")?.addEventListener("submit",submitPermissions);
     document.body.appendChild(permissionsModal);
     return permissionsModal;
@@ -465,6 +490,33 @@
       <article class="ete-admin-security-card"><div class="head"><strong>Conta ADM</strong><span class="ete-admin-security-state">Protegida</span></div><p>Redefinições de senha são limitadas e executadas apenas na Edge Function. A chave service_role não vai para o navegador.</p><button type="button" class="ete-admin-security-action" data-admin-self-password>Alterar minha senha</button></article>`;
   }
 
+  function selectedPermissionValues(){
+    const values={};
+    permissionsModal?.querySelectorAll("[data-capability]").forEach(input=>{
+      values[input.dataset.capability]=!!input.checked;
+    });
+    return values;
+  }
+  function syncPermissionPreset(){
+    const selected=selectedPermissionValues();
+    const current=PERMISSION_PRESETS.find(preset=>{
+      const values=presetPermissions(preset.id);
+      return CAPABILITIES.every(item=>selected[item.key]===values[item.key]);
+    })?.id||"";
+    permissionsModal?.querySelectorAll("[data-permission-preset]").forEach(button=>{
+      const active=button.dataset.permissionPreset===current;
+      button.classList.toggle("active",active);
+      button.setAttribute("aria-pressed",String(active));
+    });
+  }
+  function applyPermissionPreset(id){
+    if(!PERMISSION_PRESETS.some(item=>item.id===id))return;
+    const values=presetPermissions(id);
+    permissionsModal?.querySelectorAll("[data-capability]").forEach(input=>{
+      input.checked=values[input.dataset.capability];
+    });
+    syncPermissionPreset();
+  }
   function openPermissions(user){
     if(!isAdmin())return;
     permissionTarget=user;
@@ -477,6 +529,7 @@
         <span class="ete-admin-toggle-copy"><strong>${escapeHtml(item.label)}</strong><small>${escapeHtml(item.description)}</small></span>
         <span class="ete-admin-switch"><input type="checkbox" data-capability="${escapeHtml(item.key)}" ${caps[item.key]?"checked":""}><span class="ete-admin-switch-track"></span></span>
       </label>`).join("");
+    syncPermissionPreset();
     const error=permissionsModal.querySelector("#eteAdminPermissionsError");if(error){error.hidden=true;error.textContent="";}
     permissionsModal.hidden=false;
     document.body.classList.add("ete-admin-modal-open");
@@ -497,6 +550,7 @@
     const patch={};
     permissionsModal.querySelectorAll("[data-capability]").forEach(input=>{patch[input.dataset.capability]=!!input.checked;});
     const name=permissionTarget.display_name||permissionTarget.username||"este usuário";
+    const savedUserId=String(permissionTarget.user_id);
     if(!window.confirm(`Salvar as novas permissões de ${name}?`))return;
     const oldText=submit?.textContent||"Salvar permissões";
     if(submit){submit.disabled=true;submit.textContent="Salvando...";}
@@ -510,7 +564,7 @@
       setNotice(`Permissões de ${name} atualizadas com sucesso.`,"success");
       try{
         const currentId=String(getCurrentUser()?.userId||"");
-        if(currentId&&currentId===String(permissionTarget?.user_id||""))await window.ETEPermissions?.refresh?.();
+        if(currentId&&currentId===savedUserId)await window.ETEPermissions?.refresh?.();
       }catch(_){}
       loadActivity(true).catch(()=>{});
     }catch(err){
