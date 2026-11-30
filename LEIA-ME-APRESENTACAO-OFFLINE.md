@@ -10,17 +10,19 @@ Esta é uma cópia **separada** do Control DS / Portal ETE, preparada a partir d
 4. Entre usando:
    - **Usuário:** `apresentacao`
    - **Senha:** `ETECB2026`
-5. Escolha o módulo **Control Ds** ou **Atestados** no Portal ETE.
+5. Alternativamente, use o botão **Entrar sem login — demonstração**, exclusivo desta cópia offline.
+6. Escolha o módulo **Control Ds** ou **Atestados** no Portal ETE.
 
 Apenas salvar o `index.html` sozinho não é suficiente: mantenha os arquivos `.css`, `.js` e demais assets na mesma estrutura do ZIP.
 
 ## Dados e segurança
 
-- Nenhum cadastro de aluno é incluído previamente. Pedidos, alunos, permissões, históricos e atestados começam vazios.
+- O pacote inclui **8 alunos fictícios e 5 notebooks fictícios**, representados na aba Computadores por pedidos demonstrativos (2 em uso e 3 concluídos inicialmente). Permissões, histórico e atestados começam vazios.
+- Os registros de exemplo são adicionados somente uma vez, sem apagar os cadastros que você já criou neste navegador.
 - O sistema **não se conecta** ao Supabase da escola nem lê os dados reais.
 - Cadastros criados durante a apresentação são dados **locais**, neste navegador/computador.
 - Para testar, use exclusivamente nomes inventados. Não digite dados pessoais reais.
-- O login é uma **barreira de demonstração**, não autenticação segura: a senha faz parte do código executado localmente e não protege dados confidenciais.
+- O login é uma **barreira de demonstração**, não autenticação segura: a senha faz parte do código executado localmente e não protege dados confidenciais. O botão **Entrar sem login** dispensa a senha nesta versão de apresentação.
 - A senha usada aqui **não é** a senha do sistema oficial.
 - No módulo administrativo, usuários e atividades são simulados; redefinir a senha de usuários reais não é possível offline.
 - Sem o Supabase, recursos que exigem sincronização entre dispositivos, RPC/RLS do servidor e autenticação real não funcionam como no sistema online.
